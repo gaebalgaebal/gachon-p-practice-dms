@@ -22,6 +22,8 @@ if ($LASTEXITCODE -ne 0) { throw 'OpenCV contrib restoration failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'MediaPipe model download/verification failed.' }
 & $Python scripts/download_eye_model.py
 if ($LASTEXITCODE -ne 0) { throw 'Eye model download/verification failed.' }
+& $Python scripts/download_gaze_model.py
+if ($LASTEXITCODE -ne 0) { throw 'Gaze model download/verification failed.' }
 
 & $Python -c "import cv2, mediapipe, openvino, torch, ultralytics; print('Windows showcase dependencies OK'); print('CUDA available:', torch.cuda.is_available())"
 if ($LASTEXITCODE -ne 0) { throw 'Dependency import check failed.' }

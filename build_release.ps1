@@ -4,7 +4,9 @@ Set-Location -LiteralPath $PSScriptRoot
 
 $Python = './.venv/Scripts/python.exe'
 if (-not (Test-Path -LiteralPath $Python)) { throw 'Build environment is not prepared.' }
-foreach ($Model in @('models/face_landmarker.task', 'models/open_closed_eye.onnx')) {
+foreach ($Model in @('models/face_landmarker.task', 'models/open_closed_eye.onnx',
+                      'models/gaze-estimation-adas-0002.xml',
+                      'models/gaze-estimation-adas-0002.bin')) {
     if (-not (Test-Path -LiteralPath $Model)) { throw "Required model not found: $Model" }
 }
 

@@ -109,6 +109,22 @@ class StateTests(unittest.TestCase):
             result = engine.update(Features(t, .3, 0, True, 0, .2, 0))
         self.assertEqual(result.attention, "off_forward")
 
+    def test_actual_gaze_angles_drive_attention(self):
+        engine = StateEngine()
+        for t in [0, .5, 1, 1.5]:
+            result = engine.update(Features(
+                t, .3, 0, True, 0, None, None, .2, None, False,
+                24, 0, True,
+            ))
+        self.assertEqual(result.attention, "off_forward")
+
+    def test_configured_gaze_model_never_silently_uses_iris_proxy(self):
+        result = StateEngine().update(Features(
+            0, .3, 0, True, 0, 0, 0, .2, None, False,
+            None, None, True,
+        ))
+        self.assertEqual(result.attention, "unknown")
+
     def test_short_eye_deviation_is_pending_not_forward(self):
         engine = StateEngine()
         self.assertEqual(engine.update(Features(0, .3, 0, True, 0, .2, 0)).attention,

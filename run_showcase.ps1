@@ -15,7 +15,9 @@ $Python = './.venv/Scripts/python.exe'
 if (-not (Test-Path -LiteralPath $Python)) {
     throw 'Run ./setup_showcase.ps1 first.'
 }
-foreach ($Required in @('models/face_landmarker.task', 'models/open_closed_eye.onnx', $ActionCheckpoint)) {
+foreach ($Required in @('models/face_landmarker.task', 'models/open_closed_eye.onnx',
+                         'models/gaze-estimation-adas-0002.xml',
+                         'models/gaze-estimation-adas-0002.bin', $ActionCheckpoint)) {
     if (-not (Test-Path -LiteralPath $Required)) {
         throw "Required model not found: $Required"
     }
@@ -25,6 +27,7 @@ $Arguments = @(
     '-m', 'dms.live',
     '--model', 'models/face_landmarker.task',
     '--eye-model', 'models/open_closed_eye.onnx',
+    '--gaze-model', 'models/gaze-estimation-adas-0002.xml',
     '--action-checkpoint', $ActionCheckpoint,
     '--action-backend', 'yolo11',
     '--action-device', $ActionDevice,

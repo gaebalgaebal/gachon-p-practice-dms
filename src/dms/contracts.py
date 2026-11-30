@@ -19,6 +19,9 @@ class Features:
     mar: float | None = None
     eye_closed_score: float | None = None
     eye_model_active: bool = False
+    gaze_yaw_degrees: float | None = None
+    gaze_pitch_degrees: float | None = None
+    gaze_model_active: bool = False
 
 
 @dataclass(frozen=True)

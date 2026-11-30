@@ -26,6 +26,9 @@ class EngineResult:
     relative_pitch: float | None = None
     relative_gaze_x: float | None = None
     relative_gaze_y: float | None = None
+    gaze_yaw_degrees: float | None = None
+    gaze_pitch_degrees: float | None = None
+    gaze_vector: tuple[float, float, float] | None = None
     usable: bool = False
     closed: bool | None = None
     eye_scores: object | None = None
@@ -80,7 +83,7 @@ class DmsEngine:
 
     def __init__(self, analyzer, config: Config | None = None, eye_model=None,
                  action_model=None, action_smoother=None, action_interval: int = 5,
-                 experimental_action: bool = False):
+                 experimental_action: bool = False, gaze_model=None):
         if action_interval <= 0:
             raise ValueError("action_interval must be positive")
         if action_model is not None and not experimental_action:
@@ -88,6 +91,7 @@ class DmsEngine:
         self.analyzer = analyzer
         self.base_config = config or Config()
         self.eye_model = eye_model
+        self.gaze_model = gaze_model
         self.action_model = action_model
         self.action_smoother = action_smoother
         self.action_interval = action_interval
@@ -100,7 +104,8 @@ class DmsEngine:
                     eye_model: Path | None = None, eye_device: str = "CPU",
                     action_checkpoint: Path | None = None, action_backend: str = "auto",
                     action_device: str = "auto", action_threshold: float | None = None,
-                    experimental_action: bool = False, action_interval: int = 5):
+                    experimental_action: bool = False, action_interval: int = 5,
+                    gaze_model: Path | None = None, gaze_device: str = "CPU"):
         from .vision import MediaPipeFaceAnalyzer
 
         analyzer = MediaPipeFaceAnalyzer(face_model)
@@ -109,6 +114,10 @@ class DmsEngine:
         if eye_model:
             from .eye import OpenVINOEyeClassifier
             eye = OpenVINOEyeClassifier(eye_model, eye_device)
+        gaze = None
+        if gaze_model:
+            from .gaze import OpenVINOGazeEstimator
+            gaze = OpenVINOGazeEstimator(gaze_model, gaze_device)
         if action_checkpoint:
             if not experimental_action:
                 analyzer.close()
@@ -118,7 +127,7 @@ class DmsEngine:
                                        action_threshold, action_device)
             smoother = ActionSmoother()
         return cls(analyzer, config, eye, action, smoother, action_interval,
-                   experimental_action)
+                   experimental_action, gaze)
 
     def reset_calibration(self):
         self.calibration = CalibrationService(self.base_config)
@@ -149,10 +158,20 @@ class DmsEngine:
         eye_scores = self.eye_model.predict(frame, observation.points) \
             if self.eye_model and usable else None
         eye_closed_score = eye_scores.closed_score if eye_scores else None
+        gaze_estimate = self.gaze_model.predict(
+            frame, observation.points,
+            (observation.yaw, observation.pitch, observation.roll),
+        ) if self.gaze_model and usable else None
+        gaze_yaw = gaze_estimate.yaw_degrees if gaze_estimate else None
+        gaze_pitch = gaze_estimate.pitch_degrees if gaze_estimate else None
         features = Features(timestamp_s, observation.ear, yaw, usable, pitch, gaze_x, gaze_y,
-                            observation.mar, eye_closed_score, self.eye_model is not None)
+                            observation.mar, eye_closed_score, self.eye_model is not None,
+                            gaze_yaw, gaze_pitch, self.gaze_model is not None)
         base_state = self.engine.update(features)
-        source = "mediapipe_ear_pose_iris_v1" if gaze_x is not None else "mediapipe_ear_pose_v1"
+        source = ("openvino_gaze_pose_v1" if gaze_estimate is not None else
+                  "openvino_gaze_unavailable_v1" if self.gaze_model is not None else
+                  "mediapipe_ear_pose_iris_v1" if gaze_x is not None else
+                  "mediapipe_ear_pose_v1")
         state = DriverState(timestamp_s, base_state.drowsiness, base_state.attention,
                             action="unknown", source=source,
                             yawn=base_state.yawn, eye=base_state.eye)
@@ -177,7 +196,10 @@ class DmsEngine:
             timestamp_s, state, observation, neutral is not None,
             self.calibration.progress(), self.calibration.message(observation, neutral is not None),
             warning, unknown, fraction, coverage, eye_closed_score,
-            yaw, pitch, gaze_x, gaze_y, usable, closed, eye_scores, action_scores,
+            yaw, pitch, gaze_x, gaze_y, gaze_yaw, gaze_pitch,
+            ((gaze_estimate.vector_x, gaze_estimate.vector_y, gaze_estimate.vector_z)
+             if gaze_estimate else None),
+            usable, closed, eye_scores, action_scores,
             tuple(getattr(self.action_model, "last_detections", ())),
         )
 

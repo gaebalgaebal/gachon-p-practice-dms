@@ -2,11 +2,11 @@
 
 **가천대학교 AI2분반 5조 · 먼작귀**
 
-개발의 단일 기준은 [PPT 기준 확정 구현 계획](docs/IMPLEMENTATION_PLAN.md)입니다. 목표는 MediaPipe Face Landmarker, OpenVINO 눈 개폐 모델, YOLO11을 함께 사용하는 PC·웹캠 실시간 DMS입니다.
+개발의 단일 기준은 [PPT 기준 확정 구현 계획](docs/IMPLEMENTATION_PLAN.md)입니다. 목표는 MediaPipe Face Landmarker, OpenVINO 눈 개폐·시선 추정 모델, YOLO11을 함께 사용하는 PC·웹캠 실시간 DMS입니다.
 
 ## Windows 데스크톱 제품
 
-`v0.4`는 카메라 선택, 사용자 보정, 실시간 모니터링, 세션 결과와 진단 리포트를 제공하는 PySide6 데스크톱 앱을 포함합니다. 기본 실행에서는 영상을 저장하지 않으며 이벤트 요약만 `%LOCALAPPDATA%/GachonDMS`에 기록합니다.
+`v0.5`는 카메라 선택, 사용자 보정, 실시간 모니터링, 세션 결과와 진단 리포트를 제공하는 PySide6 데스크톱 앱을 포함합니다. 기본 실행에서는 영상을 저장하지 않으며 이벤트 요약만 `%LOCALAPPDATA%/GachonDMS`에 기록합니다.
 
 ```bash
 python -m pip install -e '.[vision,eye,desktop]'
@@ -23,6 +23,7 @@ Windows 오프라인 설치본 빌드와 사용자 절차는 [배포 빌드](doc
 | --- | --- |
 | MediaPipe EAR·MAR·Head Pose·보정 | 완료 |
 | OpenVINO 좌우 눈 개폐·EAR 교차 판정 | 완료 |
+| OpenVINO 3D gaze vector·주시 판정 | 구현 완료, 현장 검증 필요 |
 | 실시간 UI·그래프·경고·로그 | 완료 |
 | MRL Eye | 84,898장 준비, subject 분할 manifest 완료 |
 | AI Hub 졸음운전 | 원천·라벨 준비, 837명·450,738행 archive manifest 완료 |
@@ -43,15 +44,15 @@ Windows 오프라인 설치본 빌드와 사용자 절차는 [배포 빌드](doc
 | 얼굴 검출·랜드마크 | 공식 MediaPipe Face Landmarker 사전학습 모델 사용 |
 | 눈 개폐·졸음 징후 | 좌우 EAR, 개인별 눈 뜬 기준 보정, 연속 감김 1.5초 경고 |
 | 하품 징후 | MediaPipe MAR, 히스테리시스, 지속시간 기반 yawning 상태 |
-| 얼굴 방향·미주시 징후 | 정면 기준 보정 후 yaw/pitch와 지속시간으로 판단 |
-| 눈 방향 보조 정보 | 개인별 보정 홍채 상대 위치를 얼굴 방향과 결합. 실제 3차원 시선 벡터는 아님 |
+| 얼굴 방향·미주시 징후 | Head Pose와 전용 gaze 모델의 3차원 시선 벡터를 시간 규칙으로 결합 |
+| 눈 방향 보조 정보 | 홍채 상대 위치는 진단값으로만 유지하고 gaze 모델 활성 시 판정에서 제외 |
 | 화면·경고·저장 | 눈·입 포인트, 좌우 EAR 10초 그래프, 상태 패널·시각 경고, JSONL 로그 |
 | 예외 처리 | 얼굴 미검출·여러 얼굴·너무 작은 얼굴·과도한 회전 → 판단 불가 |
 | 시간창 통계 | 시간 가중 눈 감김 비율 및 관측 coverage. 임상적 PERCLOS 아님 |
 | 행동 인식 | 기존 MobileNetV3 실험 코드는 참고용. 확정 목표는 State Farm·AI Hub 기반 YOLO11 |
 | 평가 | 프레임 지표·unknown coverage·EAR Baseline과 이벤트 Recall·오경보/분·탐지 지연 |
 
-현재 베이스라인의 졸음 출력은 normal/suspected/unknown입니다. 전방 주시는 **보정된 얼굴 방향과 홍채 상대 위치를 결합한 프록시**이며 실제 시선 벡터가 아닙니다. YOLO11 행동 인식은 휴대폰 사용·통화 행동 영역을 `phone` 상태로 통합하며 시간 투표 후 경고합니다.
+현재 베이스라인의 졸음 출력은 normal/suspected/unknown입니다. 전방 주시는 OpenVINO `gaze-estimation-adas-0002`의 3차원 gaze vector와 Head Pose를 결합합니다. gaze 모델이 활성화된 상태에서 출력이 무효이면 홍채 프록시로 대체하지 않고 `unknown`으로 처리합니다. YOLO11 행동 인식은 휴대폰 사용·통화 행동 영역을 `phone` 상태로 통합하며 시간 투표 후 경고합니다.
 
 휴대폰 웹캠 도메인 개선용 데이터는 `--record-raw`로 오버레이 없는 영상을 수집하고 `scripts/prepare_webcam_action.py`로 피험자 분리 manifest를 생성합니다. 자세한 절차는 [데이터셋 선행 준비 체크리스트](docs/DATASET_SETUP.md)를 참고합니다.
 

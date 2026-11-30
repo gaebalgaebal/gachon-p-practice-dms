@@ -4,6 +4,7 @@
 
 - Windows 10/11 x64, Python 3.10~3.12 x64, Inno Setup 6
 - `models/face_landmarker.task`, `models/open_closed_eye.onnx`
+- `models/gaze-estimation-adas-0002.xml`, `models/gaze-estimation-adas-0002.bin`
 
 모델 파일은 `configs/model_manifest.json`의 SHA-256과 일치해야 한다. 기본 설치본에는 운영 기능에 필요한 얼굴·눈 모델만 포함한다.
 

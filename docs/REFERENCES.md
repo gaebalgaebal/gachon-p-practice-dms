@@ -6,6 +6,7 @@
 
 - [MediaPipe Face Landmarker](https://developers.google.com/mediapipe/solutions/vision/face_landmarker): 얼굴·눈·입 랜드마크와 변환 행렬
 - [OpenVINO open-closed-eye-0001](https://docs.openvino.ai/nightly/omz_models_model_open_closed_eye_0001.html): 좌우 눈 개폐 분류
+- [OpenVINO gaze-estimation-adas-0002](https://docs.openvino.ai/latest/omz_models_model_gaze_estimation_adas_0002.html): 좌·우 눈과 Head Pose 기반 3차원 gaze vector
 - [Ultralytics YOLO11](https://docs.ultralytics.com/models/yolo11): 휴대폰·컵 검출과 행동 분류
 - [6DRepNet](https://github.com/thohemp/6DRepNet): 후반 Head Pose 비교 후보
 - [L2CS-Net](https://github.com/Ahmednull/L2CS-Net): 후반 gaze 확장 후보

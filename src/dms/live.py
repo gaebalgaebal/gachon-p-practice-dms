@@ -210,9 +210,12 @@ def render(frame, observation, state, info, roi_box, fps, eye_trace):
     label(f"Eye model closed: {eye_score:.2f}" if eye_score is not None
           else "Eye model closed: --", 12)
     label(f"Yaw {yaw} / Pitch {pitch}", 13)
-    gaze_x = f"{info['gaze_x']:+.2f}" if info['gaze_x'] is not None else "--"
-    gaze_y = f"{info['gaze_y']:+.2f}" if info['gaze_y'] is not None else "--"
-    label(f"Calibrated gaze X {gaze_x} / Y {gaze_y}", 14)
+    gaze_yaw = info.get("gaze_yaw_degrees")
+    gaze_pitch = info.get("gaze_pitch_degrees")
+    if gaze_yaw is not None and gaze_pitch is not None:
+        label(f"Model gaze yaw {gaze_yaw:+.1f} / pitch {gaze_pitch:+.1f}", 14)
+    else:
+        label("Model gaze: unavailable", 14)
     perclos = info['closed_fraction']
     label(f"Closed fraction: {perclos:.2f}" if perclos is not None else "Closed fraction: --", 15)
     label(f"Coverage: {info['eye_coverage']:.0%} / FPS: {fps:.1f}", 16)
@@ -267,6 +270,7 @@ def run(args):
     action_smoother = None
     product_engine = None
     eye_model = None
+    gaze_model = None
     torch_cuda = None
     ground_truth = "unknown"
     manual_label_changes = 0
@@ -289,9 +293,12 @@ def run(args):
         if args.eye_model:
             from .eye import OpenVINOEyeClassifier
             eye_model = OpenVINOEyeClassifier(args.eye_model, args.eye_device)
+        if args.gaze_model:
+            from .gaze import OpenVINOGazeEstimator
+            gaze_model = OpenVINOGazeEstimator(args.gaze_model, args.gaze_device)
         from .product import DmsEngine
         product_engine = DmsEngine(analyzer, config, eye_model, action_model, action_smoother,
-                                   args.action_interval, action_model is not None)
+                                   args.action_interval, action_model is not None, gaze_model)
         if args.video:
             cap = cv2.VideoCapture(str(args.video.resolve()))
         elif platform.system() == "Windows":
@@ -368,6 +375,8 @@ def run(args):
                 )
             yaw, pitch = product_result.relative_yaw, product_result.relative_pitch
             gaze_x, gaze_y = product_result.relative_gaze_x, product_result.relative_gaze_y
+            gaze_yaw = product_result.gaze_yaw_degrees
+            gaze_pitch = product_result.gaze_pitch_degrees
             usable, eye_scores = product_result.usable, product_result.eye_scores
             eye_closed_score, state = product_result.eye_closed_score, product_result.state
             action_scores = product_result.action_scores
@@ -387,6 +396,7 @@ def run(args):
             unknown += state.drowsiness == "unknown" or state.attention == "unknown"
             info = {"calibration": "ready" if neutral else "hold forward / eyes open",
                     "yaw": yaw, "pitch": pitch, "gaze_x": gaze_x, "gaze_y": gaze_y,
+                    "gaze_yaw_degrees": gaze_yaw, "gaze_pitch_degrees": gaze_pitch,
                     "closed_fraction": fraction, "eye_coverage": coverage,
                     "ear_close": product_engine.engine.config.ear_close,
                     "eye_closed_score": eye_closed_score,
@@ -428,6 +438,8 @@ def run(args):
                    "raw_pitch": observation.pitch, "relative_yaw": yaw, "relative_pitch": pitch,
                    "iris_x": observation.iris_x, "iris_y": observation.iris_y,
                    "relative_gaze_x": gaze_x, "relative_gaze_y": gaze_y,
+                   "gaze_yaw_degrees": gaze_yaw, "gaze_pitch_degrees": gaze_pitch,
+                   "gaze_vector": product_result.gaze_vector,
                    "closed_fraction": fraction,
                    "eye_window_coverage": coverage, "calibrated": neutral is not None,
                    "baseline_drowsiness": "suspected" if usable and closed else (
@@ -582,6 +594,10 @@ def run(args):
                        "eye_model_sha256": hashlib.sha256(args.eye_model.read_bytes()).hexdigest()
                            if args.eye_model else None,
                        "eye_device": args.eye_device if args.eye_model else None,
+                       "gaze_model": args.gaze_model.name if args.gaze_model else None,
+                       "gaze_model_sha256": hashlib.sha256(args.gaze_model.read_bytes()).hexdigest()
+                           if args.gaze_model else None,
+                       "gaze_device": args.gaze_device if args.gaze_model else None,
                        "manual_label_changes": manual_label_changes,
                        "label_schedule": args.label_schedule.name if args.label_schedule else None,
                        "label_schedule_sha256": hashlib.sha256(
@@ -617,6 +633,10 @@ def main():
                         help="Open Model Zoo open-closed-eye-0001 ONNX model")
     parser.add_argument("--eye-device", default="CPU",
                         help="OpenVINO device such as CPU, GPU or AUTO")
+    parser.add_argument("--gaze-model", type=Path,
+                        help="OpenVINO gaze-estimation-adas-0002 XML model")
+    parser.add_argument("--gaze-device", default="CPU",
+                        help="OpenVINO device for gaze inference")
     parser.add_argument("--config", type=Path, default=Path("configs/default.json"))
     parser.add_argument("--output", type=Path, default=Path("runs") / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
     parser.add_argument("--roi", type=parse_roi, default=(0., 0., 1., 1.))

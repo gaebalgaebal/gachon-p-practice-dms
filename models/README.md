@@ -6,10 +6,14 @@
 
 눈 개폐 교차 판정은 Open Model Zoo의 `open-closed-eye-0001` ONNX를 사용합니다.
 
+실제 시선 방향은 Open Model Zoo의 `gaze-estimation-adas-0002` FP16 모델을 사용합니다.
+`python scripts/download_gaze_model.py`가 공식 배포 파일 두 개를 SHA-256 검증 후 내려받습니다.
+
 ```sh
 python -m pip install -e '.[vision,eye]'
 python scripts/download_eye_model.py
-python -m dms.live --camera 0 --eye-model models/open_closed_eye.onnx
+python -m dms.live --camera 0 --eye-model models/open_closed_eye.onnx \
+  --gaze-model models/gaze-estimation-adas-0002.xml
 ```
 
 다운로드 스크립트는 공식 배포 파일의 SHA-256을 검사합니다. 모델은 저장소에 커밋하지 않습니다.

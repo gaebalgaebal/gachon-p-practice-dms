@@ -8,4 +8,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Model download/verification failed.' }
 & ./.venv/Scripts/python.exe scripts/download_eye_model.py
 if ($LASTEXITCODE -ne 0) { throw 'Eye model download/verification failed.' }
+& ./.venv/Scripts/python.exe scripts/download_gaze_model.py
+if ($LASTEXITCODE -ne 0) { throw 'Gaze model download/verification failed.' }
 Write-Host 'Setup complete. Run: ./run_demo.ps1'

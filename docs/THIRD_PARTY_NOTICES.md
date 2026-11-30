@@ -13,4 +13,4 @@ The Windows application redistributes runtime components under their respective 
 
 Qt/PySide libraries remain dynamically separated in the `onedir` distribution. A release owner must preserve the license files shipped with each dependency and complete the organization’s license review before external distribution.
 
-Model files have separate distribution terms. The face and eye model terms must be reviewed before bundling, and the optional behavior checkpoint is not part of the base installer.
+Model files have separate distribution terms. The face, eye, and `gaze-estimation-adas-0002` model terms must be reviewed before bundling, and the optional behavior checkpoint is not part of the base installer.

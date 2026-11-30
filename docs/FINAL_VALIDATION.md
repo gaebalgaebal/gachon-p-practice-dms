@@ -11,6 +11,7 @@
 | 눈 개폐 | MRL Eye test Accuracy 96.82%, macro F1 93.51% | 기준선 완료 |
 | 하품 | 실제 웹캠 이벤트 Recall/Precision 100%, 평균 지연 1.26초 | 기능 완료 |
 | 주시 이탈 | 실제 웹캠 Recall 100%, Precision 50%, 평균 지연 1.14초 | 기능 완료, 오경보 개선 필요 |
+| 3D gaze 모델 | OpenVINO gaze-estimation-adas-0002 운영 경로 연결 | 구현 완료, 신규 현장 재측정 필요 |
 | 장시간 눈 감김 | 실제 웹캠 Recall 100%, Precision 50%, 평균 지연 1.80초 | 기능 완료, 오경보 개선 필요 |
 | 휴대폰 | 0.25에서 Recall 100%·Precision 16.67%·오경보 10.84회/분 | 운영 불승인 |
 | 통합 성능 | 얼굴 활성 640×480 정상상태 15.011 FPS | 목표 통과 |
@@ -22,6 +23,7 @@
 
 - MediaPipe Face Landmarker: 승인. 정면 보정과 yaw·pitch·iris 특징에 사용한다.
 - OpenVINO open-closed-eye-0001: 승인. EAR과 교차 판정하며 RGB 웹캠 임계값은 0.70을 유지한다.
+- OpenVINO gaze-estimation-adas-0002: 코드 연결 승인. 기존 주시 수치는 홍채 프록시 기준이므로 실제 gaze 경로의 운영 승인은 현장 재측정 후 결정한다.
 - AI Hub YOLO11n 행동 모델: 연구용 승인, 운영 경고 불승인. confidence 0.75는 미탐이 크고 0.25는 오경보가 과도하다.
 - State Farm MobileNetV3: 데이터셋 비교 기준으로 유지. 실제 웹캠 운영 모델로 승격하지 않는다.
 - 정상 강화 YOLO v2와 State Farm·YOLO AND 앙상블: 기존 기준선보다 개선되지 않아 불승인한다.
@@ -34,6 +36,7 @@
 .venv/bin/python -m dms.live --camera 0 --camera-fps 30 \
   --model models/face_landmarker.task \
   --eye-model models/open_closed_eye.onnx \
+  --gaze-model models/gaze-estimation-adas-0002.xml \
   --action-checkpoint models/aihub_abnormal_yolo11n.pt \
   --action-backend yolo11 --action-device 0 \
   --action-threshold 0.75 --action-interval 5

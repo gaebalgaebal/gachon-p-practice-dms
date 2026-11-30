@@ -69,22 +69,25 @@ class MonitorWorker(QThread):
     def _models(self):
         face = resource_path("models/face_landmarker.task")
         eye = resource_path("models/open_closed_eye.onnx")
+        gaze = resource_path("models/gaze-estimation-adas-0002.xml")
         action = resource_path("models/aihub_abnormal_yolo11n.pt")
         verify_model_manifest(resource_path("configs/model_manifest.json"), face.parent)
-        return face, eye, action
+        return face, eye, gaze, action
 
     def run(self):
         engine = session = None
         exit_reason = "error"
         try:
-            face, eye, action = self._models()
-            hashes = {face.name: file_sha256(face), eye.name: file_sha256(eye)}
+            face, eye, gaze, action = self._models()
+            hashes = {face.name: file_sha256(face), eye.name: file_sha256(eye),
+                      gaze.name: file_sha256(gaze), gaze.with_suffix(".bin").name:
+                      file_sha256(gaze.with_suffix(".bin"))}
             action_path = action if self.experimental_phone and action.is_file() else None
             if action_path:
                 hashes[action.name] = file_sha256(action)
             engine = DmsEngine.from_models(
                 face, Config(), eye, "CPU", action_path, "yolo11", "cpu", .75,
-                self.experimental_phone, 5,
+                self.experimental_phone, 5, gaze, "CPU",
             )
             self.camera.open(self.camera_index)
             session = SessionService(self.output_root, self.camera_index, hashes)
@@ -365,6 +368,13 @@ class MainWindow(QMainWindow):
                                        "정상" if state.attention == "forward" else "판단 대기",
                                        "warning" if state.attention == "off_forward" else
                                        "normal" if state.attention == "forward" else "unknown")
+        if result.gaze_yaw_degrees is not None and result.gaze_pitch_degrees is not None:
+            self.attention_card.setToolTip(
+                f"시선 yaw {result.gaze_yaw_degrees:+.1f}°, "
+                f"pitch {result.gaze_pitch_degrees:+.1f}° · 전용 gaze 모델"
+            )
+        else:
+            self.attention_card.setToolTip("유효한 gaze vector가 없어 판단을 보류했습니다.")
         if self.settings.experimental_phone_enabled:
             self.phone_card.set_status("시험 감지" if state.action == "phone" else "미감지",
                                        "warning" if state.action == "phone" else "normal")
@@ -453,7 +463,9 @@ class MainWindow(QMainWindow):
                                                      "JSON (*.json)")
         if destination:
             models = [resource_path("models/face_landmarker.task"),
-                      resource_path("models/open_closed_eye.onnx")]
+                      resource_path("models/open_closed_eye.onnx"),
+                      resource_path("models/gaze-estimation-adas-0002.xml"),
+                      resource_path("models/gaze-estimation-adas-0002.bin")]
             create_diagnostic_report(Path(destination), models,
                                      [self.camera_combo.itemData(i) for i in range(self.camera_combo.count())],
                                      performance=self.last_summary)

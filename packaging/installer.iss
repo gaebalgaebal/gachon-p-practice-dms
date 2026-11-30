@@ -1,5 +1,5 @@
 #define MyAppName "운전자 상태 모니터링"
-#define MyAppVersion "0.4.0"
+#define MyAppVersion "0.5.0"
 #define MyAppExeName "GachonDMS.exe"
 
 [Setup]
