@@ -34,3 +34,11 @@ artifacts/
 .DS_Store
 Thumbs.db
 TalkFile_DMS_Validation_Results*.zip*
+
+# Installation and test bundles are Release assets, never source files.
+release/
+public-release/
+GachonDMS_TeamTest*/
+GachonDMS_TeamTest*.zip
+GachonDMS-v*-Windows.zip
+*.exe

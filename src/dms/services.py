@@ -13,6 +13,9 @@ import tempfile
 import time
 
 
+from . import __version__
+
+
 APP_NAME = "GachonDMS"
 
 
@@ -139,7 +142,7 @@ class SessionSummary:
     coverage: float = 0.0
     fps_mean: float = 0.0
     latency_ms_p95: float = 0.0
-    app_version: str = "0.4.0"
+    app_version: str = __version__
     model_hashes: dict[str, str] = field(default_factory=dict)
 
 
@@ -282,7 +285,7 @@ def create_diagnostic_report(output: Path, model_paths: list[Path], camera_devic
     disk = shutil.disk_usage(output.parent)
     payload = {
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "app_version": "0.4.0", "platform": platform.platform(),
+        "app_version": __version__, "platform": platform.platform(),
         "python_runtime": platform.python_version(), "camera_devices": camera_devices,
         "models": [{"name": path.name, "present": path.is_file(),
                     "sha256": file_sha256(path) if path.is_file() else None}

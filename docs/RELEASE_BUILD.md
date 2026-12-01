@@ -2,29 +2,22 @@
 
 ## 빌드 환경
 
-- Windows 10/11 x64, Python 3.10~3.12 x64, Inno Setup 6
-- `models/face_landmarker.task`, `models/open_closed_eye.onnx`
-- `models/gaze-estimation-adas-0002.xml`, `models/gaze-estimation-adas-0002.bin`
-
-모델 파일은 `configs/model_manifest.json`의 SHA-256과 일치해야 한다. 기본 설치본에는 운영 기능에 필요한 얼굴·눈 모델만 포함한다.
+Windows x64, Python 3.10~3.12 x64, Inno Setup과 얼굴·눈·3D gaze 모델 4개 파일이 필요하다. 모델은 `configs/model_manifest.json`의 해시와 일치해야 한다.
 
 ```powershell
 python -m venv .venv
 ./.venv/Scripts/python.exe -m pip install -e '.[vision,eye,desktop,build]'
-./build_release.ps1
+./build_release.ps1 -InnoCompiler '<Inno Setup 설치 폴더>/ISCC.exe'
 ```
 
-인터넷이 차단된 빌드 PC에서는 사전에 승인된 wheel 저장소로 같은 버전을 설치한다. 빌드는 전체 시험, PyInstaller 앱 생성, 배포 파일 검사, Inno Setup 설치 파일, SHA-256 manifest 순서로 진행된다.
+별도 빌드용 Python이 있으면 `-Python '<가상환경>/Scripts/python.exe'`를 지정한다. 전체 unittest, PyInstaller, 배포 파일 감사, Inno Setup, manifest 생성 순으로 실행한다. `-SkipInstaller`는 앱 폴더까지만 만든다.
 
-결과는 `release/GachonDMS-Setup-0.4.0.exe`와 `release/release-manifest.json`에 생성된다. `-SkipInstaller`를 사용하면 앱 폴더까지만 빌드한다.
+설치본은 `release/GachonDMS-Setup-0.5.0.exe`에 생성된다. 공개 ZIP은 다음 명령으로 만든다.
 
-## 배포 전 확인
+```powershell
+./.venv/Scripts/python.exe scripts/prepare_public_release.py release/GachonDMS-Setup-0.5.0.exe --output public-release
+```
 
-- Python이 설치되지 않은 오프라인 Windows PC
-- 관리자 권한 없는 설치·실행·제거
-- 한글 사용자명과 공백 경로
-- 카메라 선택·보정·세션 종료
-- 30분 연속 실행과 메모리 확인
-- 모델 누락·손상 오류 안내
+공개 패키지에는 설치본·상대 파일명 SHA-256·공개 시험 안내·제3자 고지만 포함한다. `RESULT_FORM.txt`, 로컬 절대경로, 세션 원시 로그는 넣지 않는다. 내부 ZIP을 수정해 덮어쓰지 않고 별도 공개 ZIP을 생성한다.
 
-Windows 실기 결과는 설치본 SHA-256, PC 사양, 카메라명과 함께 기록한다.
+프로그램 메타데이터를 바꿔 재빌드하면 설치본 해시도 달라진다. 기존 시험본 해시를 재사용하지 않는다. 빌드 성공은 최종 카메라 동작·오프라인 설치·장시간 안정성 확인을 대체하지 않는다.

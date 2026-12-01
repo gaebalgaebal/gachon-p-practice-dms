@@ -30,5 +30,6 @@ exe = EXE(
     pyz, a.scripts, [], exclude_binaries=True, name="GachonDMS",
     debug=False, bootloader_ignore_signals=False, strip=False, upx=False,
     console=False, disable_windowed_traceback=False,
+    version=str(root / "packaging" / "version_info.txt"),
 )
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name="GachonDMS")

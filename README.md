@@ -1,136 +1,80 @@
-# 가천대 P-실무 | 실시간 운전자 모니터링 데모
+# 운전자 상태 모니터링 시스템
 
-**가천대학교 AI2분반 5조 · 먼작귀**
+웹캠 영상을 이용해 운전자의 눈 상태, 하품, 주시 방향과 얼굴 상태를 실시간으로 확인하는 Windows 데스크톱 프로그램입니다. Python이나 별도의 개발 환경 없이 사용할 수 있도록 오프라인 설치 프로그램으로 구성합니다.
 
-개발의 단일 기준은 [PPT 기준 확정 구현 계획](docs/IMPLEMENTATION_PLAN.md)입니다. 목표는 MediaPipe Face Landmarker, OpenVINO 눈 개폐·시선 추정 모델, YOLO11을 함께 사용하는 PC·웹캠 실시간 DMS입니다.
+## 구현한 기능
 
-## Windows 데스크톱 제품
+- 웹캠 검색·선택 및 자동 재연결
+- 사용자별 초기 보정과 재보정
+- 눈 감김·하품 상태 감지
+- 머리 자세와 시선 방향을 결합한 전방 주시 이탈 감지
+- 정상·주의·위험 및 판단 대기 상태 화면 표시
+- 지속되는 위험 상태의 경고음 알림
+- 세션별 이벤트·성능 통계 기록과 CSV·JSON 내보내기
+- 시스템·카메라·모델 상태 진단 리포트 생성
+- 기본 영상 미저장
+- Windows 10/11 사용자별 오프라인 설치 구성
 
-`v0.5`는 카메라 선택, 사용자 보정, 실시간 모니터링, 세션 결과와 진단 리포트를 제공하는 PySide6 데스크톱 앱을 포함합니다. 기본 실행에서는 영상을 저장하지 않으며 이벤트 요약만 `%LOCALAPPDATA%/GachonDMS`에 기록합니다.
+휴대폰 행동 감지는 운영 경고·안전 판정에서 제외한 시험 기능입니다. 설치·실행 확인 환경은 Windows 11이며 Windows 10은 추가 실기 확인 대상입니다.
 
-```bash
-python -m pip install -e '.[vision,eye,desktop]'
-python -m dms.desktop
-```
+## 구현 구조
 
-Windows 오프라인 설치본 빌드와 사용자 절차는 [배포 빌드](docs/RELEASE_BUILD.md)와 [사용자 안내서](docs/PRODUCT_USER_GUIDE.md)를 참고합니다.
+실시간 화면과 명령행 실행이 동일한 추론 계층을 사용하며, 카메라 연결·보정·세션 통계·설정 저장·데스크톱 인터페이스를 분리했습니다. 얼굴 검출·랜드마크는 MediaPipe, 눈 개폐와 3차원 시선 추정은 OpenVINO 모델을 사용합니다.
 
-현재 저장소에는 RGB 입력·MediaPipe·보정·상태 관리·로그 베이스라인과 OpenVINO 눈 개폐 교차 판정, MAR 하품 상태, 눈 개방도 그래프가 구현되어 있습니다. 초기 데이터셋 6종도 로컬에 준비되어 데이터 변환과 정량 평가 단계로 진입했습니다.
+## 검증 결과
 
-## 현재 진행 상황
+아래 Windows 결과는 제공된 현장 시험 집계이며, 이번 공개 준비 과정에서 새로 측정한 값이 아닙니다. 시험 빌드와 공개 빌드의 구분은 [최종 검증 기록](docs/FINAL_VALIDATION.md)을 참고하십시오.
 
-| 영역 | 상태 |
+| 시험 | 결과 |
 | --- | --- |
-| MediaPipe EAR·MAR·Head Pose·보정 | 완료 |
-| OpenVINO 좌우 눈 개폐·EAR 교차 판정 | 완료 |
-| OpenVINO 3D gaze vector·주시 판정 | 구현 완료, 현장 검증 필요 |
-| 실시간 UI·그래프·경고·로그 | 완료 |
-| MRL Eye | 84,898장 준비, subject 분할 manifest 완료 |
-| AI Hub 졸음운전 | 원천·라벨 준비, 837명·450,738행 archive manifest 완료 |
-| YawDD | AVI 349개 준비, 구간 라벨링 대기 |
-| UTA-RLDD | Fold 1~4 즉시 사용 가능, Fold 5 ZIP 검증 완료 |
-| State Farm | train/test·운전자 CSV 준비, 분류 학습 대기 |
-| AI Hub 이상행동 | 44,564장 YOLO 변환과 영상 단위 proxy 분할 완료 |
-| YOLO11 | YOLO11n 학습 완료, test mAP50-95 29.51% |
-| 세 모델 통합 | MediaPipe·OpenVINO·YOLO11 동시 추론 완료, 파일 입력 36.6 FPS |
+| MRL Eye test 9,377장 | Accuracy 96.82%, Macro F1 93.51%, Coverage 100% |
+| Windows 동작 시험 11개 세션 | 15,270프레임, 524.20초, 통합 평균 29.13 FPS |
+| 추가 연속 실행 | 22분 39초, 40,740프레임, 평균 29.97 FPS, p95 처리 지연 18.05ms |
+| 이벤트 내보내기 | JSON·CSV 이벤트 33건의 종류·시작·종료·지속시간·순서 일치 확인 |
+| 설치 및 기능 | Windows 11 설치·실행, 눈 감김·하품·고개 좌우·아래 동작의 경고 연결 확인 |
 
-현재 마일스톤과 작업 순서는 [로드맵](docs/ROADMAP.md), 상세 데이터 상태는 [로컬 데이터셋 현황](docs/DATASET_INVENTORY.md)에서 관리합니다.
+측정값은 시험 장치와 환경에 한정됩니다. MRL Eye의 IR 눈 이미지 평가를 RGB 웹캠 성능으로 일반화하지 않으며, FPS·내보내기 일치는 감지 정확도를 뜻하지 않습니다. 연속 시험은 30분 미만입니다.
 
-## 지금 실행되는 기능
+## 개인정보와 저장 정책
 
-| 기능 | 구현 상태 |
-| --- | --- |
-| 웹캠 / 영상 파일 입력 | 구현. 로컬에서는 영상 파일 실행 검증, 물리 웹캠은 장치 접근 불가로 미검증 |
-| 얼굴 검출·랜드마크 | 공식 MediaPipe Face Landmarker 사전학습 모델 사용 |
-| 눈 개폐·졸음 징후 | 좌우 EAR, 개인별 눈 뜬 기준 보정, 연속 감김 1.5초 경고 |
-| 하품 징후 | MediaPipe MAR, 히스테리시스, 지속시간 기반 yawning 상태 |
-| 얼굴 방향·미주시 징후 | Head Pose와 전용 gaze 모델의 3차원 시선 벡터를 시간 규칙으로 결합 |
-| 눈 방향 보조 정보 | 홍채 상대 위치는 진단값으로만 유지하고 gaze 모델 활성 시 판정에서 제외 |
-| 화면·경고·저장 | 눈·입 포인트, 좌우 EAR 10초 그래프, 상태 패널·시각 경고, JSONL 로그 |
-| 예외 처리 | 얼굴 미검출·여러 얼굴·너무 작은 얼굴·과도한 회전 → 판단 불가 |
-| 시간창 통계 | 시간 가중 눈 감김 비율 및 관측 coverage. 임상적 PERCLOS 아님 |
-| 행동 인식 | 기존 MobileNetV3 실험 코드는 참고용. 확정 목표는 State Farm·AI Hub 기반 YOLO11 |
-| 평가 | 프레임 지표·unknown coverage·EAR Baseline과 이벤트 Recall·오경보/분·탐지 지연 |
+기본 설정에서는 카메라 프레임과 얼굴 영상을 저장하지 않습니다. 세션 시각·카메라 인덱스·보정 여부·이벤트 종류와 지속시간·판단 불가 시간·Coverage·FPS·처리 지연·종료 사유·프로그램 및 모델 식별 정보를 기록합니다. 진단 리포트에는 OS·Python 런타임·카메라 인덱스·모델 해시·디스크 여유 공간 등이 포함됩니다.
 
-현재 베이스라인의 졸음 출력은 normal/suspected/unknown입니다. 전방 주시는 OpenVINO `gaze-estimation-adas-0002`의 3차원 gaze vector와 Head Pose를 결합합니다. gaze 모델이 활성화된 상태에서 출력이 무효이면 홍채 프록시로 대체하지 않고 `unknown`으로 처리합니다. YOLO11 행동 인식은 휴대폰 사용·통화 행동 영역을 `phone` 상태로 통합하며 시간 투표 후 경고합니다.
+원본 영상·데이터셋, 이름·학번·이메일, 사용자 계정과 연결되는 시험 원시 로그는 공개 저장소에 올리지 않습니다. 결과를 공유할 때에는 익명 시험 ID와 개인정보가 제거된 집계만 사용합니다. 과거 Git 이력은 별도 보관 범위이며 이 작업에서 재작성하지 않습니다.
 
-휴대폰 웹캠 도메인 개선용 데이터는 `--record-raw`로 오버레이 없는 영상을 수집하고 `scripts/prepare_webcam_action.py`로 피험자 분리 manifest를 생성합니다. 자세한 절차는 [데이터셋 선행 준비 체크리스트](docs/DATASET_SETUP.md)를 참고합니다.
+## 알려진 제한사항
 
-## Windows 빠른 실행
+- 강한 역광·큰 측면 이동에서는 판단 불가 비율이 증가할 수 있습니다.
+- 안경 반사·얼굴 가림·카메라 설치 각도에 따라 보정 결과가 달라집니다.
+- 위쪽 머리 움직임과 경고음 연결은 추가 반복 검증이 필요합니다.
+- 눈동자만 움직이는 시선 시험에서 일부 오탐 가능성이 확인되었습니다.
+- 휴대폰 감지는 운영 경고에 포함하지 않습니다.
+- 운전 보조 기술을 검토하는 PoC이며 차량 안전장치를 대체하지 않습니다.
 
-Python **3.10~3.12 64비트** 권장. 저장소 루트에서:
+## 앞으로 개선할 사항
 
-```powershell
-./setup_demo.ps1
-./run_demo.ps1
-```
+- 여러 시험자를 대상으로 환경별 반복 검증
+- 눈동자 단독 시선 이동의 오탐 감소
+- 위쪽 머리 움직임과 경고음 연결 재검증
+- 역광·측면·안경 반사 환경의 얼굴 추적 개선
+- 30분 이상 연속 실행과 메모리 사용량 검증
+- 휴대폰 데이터 개선 후 운영 기능 승격 여부 재평가
+- 기업 협업 환경의 설치·운영 정책 반영
 
-카메라가 여러 개라면 `./run_demo.ps1 -Camera 1`, 영상 파일은 `./run_demo.ps1 -Video 'C:/path/demo.mp4'`로 실행합니다. PowerShell에서 스크립트 실행이 제한되면 아래 Python 명령을 직접 사용하면 됩니다.
+## 다운로드
 
-MediaPipe·OpenVINO·YOLO11과 녹화·경고음까지 포함한 발표용 전체 데모는 [Windows 통합 데모 시연](docs/WINDOWS_SHOWCASE.md)을 참고해 `./setup_showcase.ps1`, `./run_showcase.ps1`을 사용합니다. YOLO 체크포인트는 재배포 조건 때문에 별도로 `models` 폴더에 복사해야 합니다.
+Windows 설치 프로그램은 소스 코드와 분리해 GitHub Releases에서 제공합니다.
 
-```powershell
-python -m venv .venv
-./.venv/Scripts/python.exe -m pip install -e '.[vision,eye]'
-./.venv/Scripts/python.exe scripts/download_model.py
-./.venv/Scripts/python.exe scripts/download_eye_model.py
-./.venv/Scripts/python.exe -m dms.live --camera 0 --eye-model models/open_closed_eye.onnx
-```
+- [최신 배포본](https://github.com/gaebalgaebal/gachon-p-practice-dms/releases/latest)
+- [전체 배포 이력](https://github.com/gaebalgaebal/gachon-p-practice-dms/releases)
 
-Linux는 `python3 -m venv .venv`, 이후 `.venv/bin/python`을 사용합니다. 모델은 공식 제공처에서 로컬로 내려받고 SHA256을 검사합니다. **얼굴 영상은 외부 추론 서비스로 전송하지 않습니다.**
+설치 전에 해당 Release의 `SHA256SUMS.txt`와 다운로드 파일의 SHA-256을 비교하십시오. 공개용 재빌드는 기존 내부 시험 설치본과 해시가 다르므로 이전 해시를 사용하지 마십시오.
 
-### 시연 순서
+## 개발 및 검증 문서
 
-1. 카메라를 고정하고 한 사람의 얼굴과 상반신이 보이도록 앉습니다.
-2. **정면을 보고 눈을 뜬 채 2초 이상** 유지합니다. `Calibration: ready`를 확인합니다.
-3. 짧은 깜박임과 1.5초 이상 눈 감김을 비교합니다.
-4. 고개를 좌우 또는 아래로 돌리고 1.5초 유지한 뒤 복귀합니다.
-5. 얼굴을 가리거나 화면 밖으로 이동해 unknown 처리를 확인합니다.
-6. `C`로 기준을 다시 잡고 `Q`/Esc로 종료합니다.
+- [사용자 안내서](docs/PRODUCT_USER_GUIDE.md) · [장애 대응](docs/PRODUCT_SUPPORT.md)
+- [최종 검증 기록](docs/FINAL_VALIDATION.md) · [평가 프로토콜](docs/EVALUATION.md)
+- [구현 구조](docs/ARCHITECTURE.md) · [데이터 관리](docs/DATA.md)
+- [배포 빌드](docs/RELEASE_BUILD.md) · [공개 배포 구성](docs/DELIVERY_CONTENTS.md)
+- [제3자 구성요소 고지](docs/THIRD_PARTY_NOTICES.md)
 
-카메라·사람·앉는 위치가 바뀌면 재보정합니다. 기준 보정은 사용자가 정면·눈 뜬 상태를 유지한다는 가정이며 눈을 감은 채 보정하면 제대로 판단할 수 없습니다.
-
-## 영상 입력·기록
-
-```sh
-python -m dms.live --video data/local_demo.mp4 --headless --output runs/video-test
-python -m dms.live --camera 0 --roi 0.1,0,0.8,1 --record --sound
-```
-
-`--record`는 로컬 주석 영상 저장, `--sound`는 Windows 경고음에 명시적으로 동의하는 옵션입니다. 기본은 영상 저장·소리 모두 끔입니다. 새 실행 폴더에 frames.jsonl / events.jsonl / summary.json / calibration.json이 저장됩니다. 기존 결과 폴더는 덮어쓰지 않습니다. 입력 영상 재생은 처리 속도로 진행되며 실제 시간 재생을 보장하지 않습니다.
-
-## 테스트와 데이터 manifest
-
-```sh
-python -m unittest discover -s tests -v
-python scripts/integration_smoke.py
-python -m dms --input examples/synthetic_features.csv --output runs/synthetic.jsonl
-python scripts/validate_manifest.py examples/synthetic_dms_manifest.csv --profile dms
-```
-
-통합 검사는 공식 예제 얼굴 이미지로 만든 짧은 영상과 검은 프레임으로 실제 모델·보정·얼굴 유실·복귀를 확인합니다. 이미지/영상은 Git에 포함하지 않습니다. 이 검사는 운전자 인식 정확도 평가가 아닙니다.
-
-확정 데이터셋과 과제 조합은 [데이터 관리](docs/DATA.md)와 `configs/datasets.json`에서 관리합니다. 실제 데이터는 이용 승인을 확인한 뒤 운전자 단위로 분할합니다.
-
-## 문서
-
-- [현재 단계 최종 검증·모델 승인 상태](docs/FINAL_VALIDATION.md)
-- [팀원 인계 — 남은 현장 측정](docs/TEAM_HANDOFF.md)
-- [Windows 통합 데모 시연](docs/WINDOWS_SHOWCASE.md)
-- [실행·오류 해결·행동 학습·평가](docs/DEMO_GUIDE.md)
-- [확정 기획안과 구현 대응](docs/DEVELOPMENT.md)
-- [PPT 기준 확정 구현 계획](docs/IMPLEMENTATION_PLAN.md)
-- [단계별 개발 기록](docs/DEVELOPMENT_LOG.md)
-- [실제 아키텍처·계산 방식](docs/ARCHITECTURE.md)
-- [데이터·학습·추론·CI 파이프라인](docs/PIPELINES.md)
-- [검증 기록과 한계](docs/VALIDATION.md)
-- [평가 목표·프로토콜](docs/EVALUATION.md)
-- [확정 계획 기준 작업 순서·남은 작업](docs/ROADMAP.md)
-- [데이터 관리](docs/DATA.md) · [참고 자료](docs/REFERENCES.md)
-- [로컬 데이터셋 준비 현황](docs/DATASET_INVENTORY.md)
-- [협업](CONTRIBUTING.md) · [실험 기록 양식](docs/EXPERIMENT_TEMPLATE.md)
-
-연구·교육용 프로토타입이며 실차 안전 제품이 아닙니다. 원본 기획서의 학번·연락처·비공개 멘토링 원문, 얼굴 영상, 데이터셋 원본 및 학습 가중치는 커밋하지 않습니다. 코드 재사용 라이선스는 팀 협의 후 결정합니다.
-
-# 의견 제시
---> (함태은 10/27) : 졸음 운전 파악 방법에 하품이나 고개 변환 각도를 통해 조는 것을 파악하는 것도 좋을 것 같습니다.
+개발 환경의 코어 시험은 `python -m unittest discover -s tests -v`로 실행합니다. 모델을 이용한 통합 시험 절차와 의존성은 개발 문서를 참고하십시오. 코드 재사용 라이선스는 팀 협의 후 결정합니다.

@@ -56,7 +56,7 @@
 
 ## 적용 예시
 
-![AI Hub 졸음운전 manifest 적용 예시](../assets/aihub_drowsiness_manifest_example.jpg)
+공개 저장소에는 데이터셋 원본 얼굴 예시를 포함하지 않는다. 라벨 구조와 집계 결과만 기록한다.
 
 - JSON 좌표로 얼굴·좌우 눈·입 영역을 표시했다.
 - 양쪽 눈 상태를 `eye_state=closed`, 파일명의 졸음재현과 주시 방향을 각각

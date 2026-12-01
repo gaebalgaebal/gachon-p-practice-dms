@@ -1,71 +1,52 @@
-# DMS 현재 단계 최종 검증 요약
+# 최종 검증 및 공개 배포 기록
 
-기준일: 2026-11-24
-범위: 계획서 중심 초기 DMS — 눈 감김·하품·주시 이탈·휴대폰 행동, 종합 DMS는 후반 고려
+기록일: 2026-12-01. 공개용 버전: 0.5.0.
 
-## 완료 판정
+## 시험 대상과 근거 구분
 
-| 영역 | 결과 | 판정 |
-|---|---|---|
-| 데이터 준비 | MRL Eye, AI Hub 졸음·이상행동, YawDD, UTA-RLDD, State Farm 모두 준비 | 완료 |
-| 눈 개폐 | MRL Eye test Accuracy 96.82%, macro F1 93.51% | 기준선 완료 |
-| 하품 | 실제 웹캠 이벤트 Recall/Precision 100%, 평균 지연 1.26초 | 기능 완료 |
-| 주시 이탈 | 실제 웹캠 Recall 100%, Precision 50%, 평균 지연 1.14초 | 기능 완료, 오경보 개선 필요 |
-| 3D gaze 모델 | OpenVINO gaze-estimation-adas-0002 운영 경로 연결 | 구현 완료, 신규 현장 재측정 필요 |
-| 장시간 눈 감김 | 실제 웹캠 Recall 100%, Precision 50%, 평균 지연 1.80초 | 기능 완료, 오경보 개선 필요 |
-| 휴대폰 | 0.25에서 Recall 100%·Precision 16.67%·오경보 10.84회/분 | 운영 불승인 |
-| 통합 성능 | 얼굴 활성 640×480 정상상태 15.011 FPS | 목표 통과 |
-| 자원 | CPU 69.38%, RSS 최대 1.69GB, CUDA 최대 allocated 59.71MB | 측정 완료 |
-| 환경 조건 | Windows 9조건·2,700프레임; 역광·좌우 unknown 100% 취약점 확인 | 1차 완료 |
-| 회귀 테스트 | 제품 서비스 포함 105개 통과, Windows UI 2개 대상 환경 대기 | 완료 |
+Windows 결과는 프로젝트에서 제공한 현장 시험 집계다. 개인정보가 포함될 수 있는 세션 원시 자료는 공개 저장소에 포함하지 않으며, 아래 수치를 이번 배포 준비 과정에서 재측정한 값으로 표현하지 않는다.
 
-## 모델 승인 상태
+- 내부 시험 설치본: `GachonDMS-Setup-0.5.0.exe`
+- 내부 시험 설치본 SHA-256: `ea769d8cdac58aebf96fad18fbb4637012cd873b905201d6875d73d758b1a117`
+- 공개 재빌드: 프로그램·세션·진단·manifest·Windows 파일 속성의 버전을 0.5.0으로 정리하고 한글 경로의 얼굴 모델 로딩을 보완한 별도 산출물. 실제 해시는 Release의 `SHA256SUMS.txt`를 기준으로 한다.
+- 기존 측정은 기존 시험 빌드의 결과다. 공개 재빌드의 카메라 동작·30분 안정성은 별도 현장 재확인 대상이다.
 
-- MediaPipe Face Landmarker: 승인. 정면 보정과 yaw·pitch·iris 특징에 사용한다.
-- OpenVINO open-closed-eye-0001: 승인. EAR과 교차 판정하며 RGB 웹캠 임계값은 0.70을 유지한다.
-- OpenVINO gaze-estimation-adas-0002: 코드 연결 승인. 기존 주시 수치는 홍채 프록시 기준이므로 실제 gaze 경로의 운영 승인은 현장 재측정 후 결정한다.
-- AI Hub YOLO11n 행동 모델: 연구용 승인, 운영 경고 불승인. confidence 0.75는 미탐이 크고 0.25는 오경보가 과도하다.
-- State Farm MobileNetV3: 데이터셋 비교 기준으로 유지. 실제 웹캠 운영 모델로 승격하지 않는다.
-- 정상 강화 YOLO v2와 State Farm·YOLO AND 앙상블: 기존 기준선보다 개선되지 않아 불승인한다.
+## 제공된 Windows 현장 집계
 
-## 재현 명령
+| 항목 | 결과 |
+| --- | --- |
+| 동작 시험 | 11개 세션, 15,270프레임, 524.20초 |
+| 통합 평균 처리량 | 29.13 FPS |
+| 추가 연속 실행 | 22분 39초, 40,740프레임 |
+| 연속 실행 평균 FPS / p95 처리 지연 | 29.97 FPS / 18.05ms |
+| 이벤트 내보내기 | JSON·CSV 33건의 종류·시작·종료·지속시간·순서 일치 |
+| 설치·기능 확인 | Windows 11 설치·실행, 눈 감김·하품·고개 좌우·아래의 경고 연결 |
 
-실제 카메라 통합 데모:
+524.20초와 22분 39초는 집계 표기의 반올림값이다. 제시된 평균 FPS를 반올림된 지속시간으로 다시 계산해 대체하지 않는다. 처리량과 파일 간 일치는 인식 정확도·오경보율을 대체하지 않는다. 시험자 수와 전체 환경 정보가 확정되지 않았으므로 다인원 일반화 결과로 사용하지 않는다.
 
-```bash
-.venv/bin/python -m dms.live --camera 0 --camera-fps 30 \
-  --model models/face_landmarker.task \
-  --eye-model models/open_closed_eye.onnx \
-  --gaze-model models/gaze-estimation-adas-0002.xml \
-  --action-checkpoint models/aihub_abnormal_yolo11n.pt \
-  --action-backend yolo11 --action-device 0 \
-  --action-threshold 0.75 --action-interval 5
-```
+## 모델 및 기존 검증
 
-자동 시간표 라벨·15 FPS 녹화:
+- 눈 개폐: MRL Eye test 9,377장, Accuracy 96.82%, Macro F1 93.51%, Coverage 100%. [프로토콜 및 조건별 결과](results/MRL_EYE_EVALUATION.md).
+- MRL Eye는 IR 눈 crop이며 사전학습 눈 모델의 학습에도 쓰인 데이터다. 본 분할만으로 사전학습까지 독립적인 일반화 검증을 보장하지 않는다.
+- 기존 웹캠 단일 반복과 15.011 FPS 결과는 [웹캠 이벤트](results/LABELED_WEBCAM_EVENTS.md), [처리량 시험](results/WEBCAM_BENCHMARK.md)에 기록한다. 새 3D gaze 경로의 정량 정확도로 전용하지 않는다.
+- 3D gaze 연결 후 Windows 동작 확인은 위 제공 집계에 반영한다. 눈동자 단독 이동에서 일부 오탐 가능성이 있어 방향별 반복 검증이 남아 있다.
+- 휴대폰: 낮은 임계값 시험 Precision 16.67%, 오경보 10.84회/분. 운영 경고·안전 판정에서 제외한다.
+- 환경 변화: [Windows 9조건 시험](results/ENVIRONMENT_CONDITIONS.md)에서 역광·좌우 조건 unknown 100% 확인.
 
-```bash
-.venv/bin/python -m dms.live --camera 0 \
-  --model models/face_landmarker.task --eye-model models/open_closed_eye.onnx \
-  --action-checkpoint models/aihub_abnormal_yolo11n.pt --action-backend yolo11 \
-  --label-schedule configs/phone_webcam_scenario.json \
-  --record --record-fps 15 --max-frames 405 --output runs/phone-check
-```
+## 남은 검증
 
-이벤트 평가:
+- 여러 시험자와 카메라·안경·조도·설치 각도별 반복 시험
+- 눈동자 단독 이동 오탐과 위쪽 머리 움직임의 경고음 재검증
+- 공개 재빌드의 설치·실행·제거 및 경고 연결 확인
+- 30분 이상 연속 실행과 메모리 사용량 측정
+- Windows 10 실기 확인
+- 행동 데이터 보완 후 휴대폰 운영 기능 승격 여부 판단
 
-```bash
-.venv/bin/python scripts/evaluate_events.py \
-  --predictions runs/phone-check/frames.jsonl --embedded-labels \
-  --output runs/phone-check/event-evaluation.json
-```
+## 공개 준비 과정의 자동 검증
 
-## 남은 작업
+- Windows Python 3.12: unittest 115개 모두 통과. Windows UI 시험과 공개 ZIP 구성·해시·버전 일치 회귀시험 포함.
+- 공식 얼굴 이미지 기반 120프레임 영상 통합 시험 통과: 얼굴 검출·보정·얼굴 유실 시 unknown·복귀·눈 모델 출력·영상 및 JSONL 기록 확인. 실제 카메라 성능 시험은 아님.
+- 모델 4개 SHA-256 일치, 한글 경로에서 OpenVINO 눈·3D gaze 모델 로드 및 추론 확인.
+- 재빌드 실행 파일: 제품/파일 버전 0.5.0, 격리된 설정과 offscreen UI로 8초 기동 유지 확인. 설치·카메라·경고음 시험은 아님.
 
-1. 구현된 `--record-raw`와 `prepare_webcam_action.py`로 최소 3명 이상의 근거리 normal/phone 데이터를 수집하고 행동 모델을 재학습한다.
-2. State Farm 분류 기준선의 ONNX/OpenVINO 실행 경로는 검증됐다. 운영 행동 모델은 재학습 승인 후 같은 절차로 교체한다.
-3. Windows 새 환경에서 설치·카메라·경고음·녹화까지 최종 smoke test를 수행한다.
-4. 환경 수치를 제품 일반화 지표로 사용할 경우 피험자와 반복 횟수를 늘린다.
-5. UTA-RLDD·AI Hub 졸음 전체 시간 모델과 DMD·Drive&Act·L2CS-Net·6DRepNet은 종합 DMS 후반 단계로 유지한다.
-
-현재 초기 DMS 데모는 눈 감김·하품·주시 이탈, 로깅, 라벨링, 이벤트 평가, 15 FPS 성능 목표까지 재현 가능하다. 휴대폰 경고는 화면에 기술적으로 연결돼 있지만 운영 기능으로 간주하지 않는다.
+소스 회귀시험과 실제 카메라 시험은 서로 다른 검증이다. 원격 CI 결과는 PR의 Checks 기록으로 확인한다.

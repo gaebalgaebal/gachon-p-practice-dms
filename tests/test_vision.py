@@ -57,10 +57,14 @@ class VisionTests(unittest.TestCase):
         model = Path(os.environ.get('DMS_TEST_MODEL', 'models/face_landmarker.task'))
         if not model.exists():
             self.skipTest('Download model to run blank-frame inference')
-        detector = MediaPipeFaceAnalyzer(model)
-        try:
-            result = detector.analyze(np.zeros((480, 640, 3), dtype=np.uint8), 0)
-            self.assertFalse(result.valid)
-            self.assertEqual(result.reason, 'no_face')
-        finally:
-            detector.close()
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory(prefix='dms-한글-') as directory:
+            unicode_model = Path(directory) / '얼굴 모델.task'
+            unicode_model.write_bytes(model.read_bytes())
+            detector = MediaPipeFaceAnalyzer(unicode_model)
+            try:
+                result = detector.analyze(np.zeros((480, 640, 3), dtype=np.uint8), 0)
+                self.assertFalse(result.valid)
+                self.assertEqual(result.reason, 'no_face')
+            finally:
+                detector.close()

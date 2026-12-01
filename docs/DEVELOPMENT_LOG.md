@@ -220,7 +220,7 @@ python scripts/evaluate_mrl_eye.py data/manifests/mrl_eye.csv \
 - AI Hub JSON의 얼굴·좌우 눈·입 박스와 생성 라벨을 한 화면에 표시한 적용 예시 저장
 - 한글 `head_pose=계기판`이 깨지지 않도록 Noto Sans CJK 글꼴로 수정
 - `docs/results/AIHUB_DROWSINESS_MANIFEST.md`에서 이미지와 변환 근거를 함께 참조
-- 자산: `docs/assets/aihub_drowsiness_manifest_example.jpg`
+- 자산: 개발 당시 내부 확인용 얼굴 예시(공개 배포 준비 시 현재 트리에서 제거)
 
 ### YawDD 구현
 

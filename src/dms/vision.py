@@ -100,7 +100,8 @@ class MediaPipeFaceAnalyzer:
                 f"Face model not found: {model_path}. Run: python scripts/download_model.py"
             )
         options = mp.tasks.vision.FaceLandmarkerOptions(
-            base_options=mp.tasks.BaseOptions(model_asset_path=str(model_path.resolve())),
+            # Native Windows file loading can reject non-ASCII installation paths.
+            base_options=mp.tasks.BaseOptions(model_asset_buffer=model_path.read_bytes()),
             running_mode=mp.tasks.vision.RunningMode.VIDEO,
             num_faces=2,  # Detect ambiguity instead of silently choosing another person.
             min_face_detection_confidence=.6,

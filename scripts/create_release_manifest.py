@@ -25,7 +25,7 @@ def create(root: Path, output: Path | None = None):
         if path.is_file() and path.resolve() != output.resolve():
             files.append({"path": path.relative_to(root).as_posix(), "bytes": path.stat().st_size,
                           "sha256": digest(path)})
-    payload = {"product": "GachonDMS", "version": "0.4.0",
+    payload = {"product": "GachonDMS", "version": "0.5.0",
                "created_at": datetime.now(timezone.utc).isoformat(), "files": files}
     output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return payload
