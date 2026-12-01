@@ -14,6 +14,16 @@ class VisionTests(unittest.TestCase):
                                          (3, 0), (1, 0)]), 0)
         self.assertIsNone(eye_aspect_ratio([(0, 0)] * 6))
 
+    def test_mar_open_and_closed(self):
+        from dms.vision import mouth_aspect_ratio
+        open_mouth = [(0, 0), (6, 0), (1, 1.5), (1, -1.5),
+                      (3, 1.5), (3, -1.5), (5, 1.5), (5, -1.5)]
+        closed_mouth = [(0, 0), (6, 0), (1, 0), (1, 0),
+                        (3, 0), (3, 0), (5, 0), (5, 0)]
+        self.assertAlmostEqual(mouth_aspect_ratio(open_mouth), .5)
+        self.assertEqual(mouth_aspect_ratio(closed_mouth), 0)
+        self.assertIsNone(mouth_aspect_ratio([(0, 0)] * 8))
+
     def test_rotation_convention(self):
         import numpy as np
         from dms.vision import head_angles
@@ -47,10 +57,14 @@ class VisionTests(unittest.TestCase):
         model = Path(os.environ.get('DMS_TEST_MODEL', 'models/face_landmarker.task'))
         if not model.exists():
             self.skipTest('Download model to run blank-frame inference')
-        detector = MediaPipeFaceAnalyzer(model)
-        try:
-            result = detector.analyze(np.zeros((480, 640, 3), dtype=np.uint8), 0)
-            self.assertFalse(result.valid)
-            self.assertEqual(result.reason, 'no_face')
-        finally:
-            detector.close()
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory(prefix='dms-한글-') as directory:
+            unicode_model = Path(directory) / '얼굴 모델.task'
+            unicode_model.write_bytes(model.read_bytes())
+            detector = MediaPipeFaceAnalyzer(unicode_model)
+            try:
+                result = detector.analyze(np.zeros((480, 640, 3), dtype=np.uint8), 0)
+                self.assertFalse(result.valid)
+                self.assertEqual(result.reason, 'no_face')
+            finally:
+                detector.close()

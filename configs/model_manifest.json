@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "models": {
+    "face_landmarker.task": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+    "open_closed_eye.onnx": "4daa100034482525a26c9afb9297c16580a531189e66e3d2b2ac7d32becfd593",
+    "gaze-estimation-adas-0002.xml": "bc94af22a5185271fbb4b66fd26b6eadead6a2c07f40e063fdeb7bcb22deb84d",
+    "gaze-estimation-adas-0002.bin": "780f9b184f91967c0fb6a925d6f7b8841931d52e44cfab60e3cce3560072b2d6"
+  }
+}
