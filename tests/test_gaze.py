@@ -1,8 +1,10 @@
+import importlib.util
 import unittest
 
 from dms.gaze import OpenVINOGazeEstimator
 
 
+@unittest.skipUnless(importlib.util.find_spec("numpy"), "Install .[vision] for gaze geometry tests")
 class GazeAdapterTests(unittest.TestCase):
     def test_forward_negative_z_vector_is_zero_centred(self):
         result = OpenVINOGazeEstimator.decode([0, 0, -2])

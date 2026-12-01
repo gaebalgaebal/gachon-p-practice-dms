@@ -1,13 +1,16 @@
+import importlib.util
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from dms.product import DmsEngine
 from dms.services import (ProductSettings, SessionService, SettingsService,
                           cleanup_old_sessions, create_diagnostic_report,
                           recover_incomplete_sessions, verify_model_manifest)
-from dms.vision import Observation
+VISION_AVAILABLE = all(importlib.util.find_spec(name) for name in ("numpy", "cv2", "mediapipe"))
+if VISION_AVAILABLE:
+    from dms.product import DmsEngine
+    from dms.vision import Observation
 
 
 class FakeAnalyzer:
@@ -26,6 +29,7 @@ def valid_observation(ear=.3, mar=.2, yaw=0., pitch=0.):
     return Observation(True, "ok", 1, ear, ear, ear, yaw, pitch, 0., .5, .5, None, mar)
 
 
+@unittest.skipUnless(VISION_AVAILABLE, "Install .[vision] for product engine tests")
 class ProductEngineTests(unittest.TestCase):
     def test_calibration_progress_and_operational_warning(self):
         observations = [valid_observation() for _ in range(20)]

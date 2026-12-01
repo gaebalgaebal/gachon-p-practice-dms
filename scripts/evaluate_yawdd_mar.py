@@ -7,7 +7,6 @@ from collections import defaultdict
 from pathlib import Path
 
 from dms.metrics import classification_report
-from dms.vision import MediaPipeFaceAnalyzer
 
 
 SAMPLE_FIELDS = ["video_id", "split", "timestamp_s", "mar", "valid", "reason"]
@@ -35,6 +34,7 @@ def extract_samples(manifest_path: Path, labels_path: Path, model_path: Path,
         raise ValueError("sample_fps must be in (0, 30]")
     try:
         import cv2
+        from dms.vision import MediaPipeFaceAnalyzer
     except ImportError as exc:
         raise ValueError("OpenCV is required") from exc
     manifest, _, video_ids = load_inputs(manifest_path, labels_path)
